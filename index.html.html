@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3a Ley de Newton — Simulador v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Orbitron:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('https://fonts.gstatic.com/s/pressstart2p/v15/e3t4euO8T-267oIAQAu6jDQyK3nYivN04w.woff2') format('woff2');
+}
+/* UI font alternatives (apply to panels, not pixel-art canvas) */
+body.uiFont1 .ctrl-card,body.uiFont1 .sl-card,body.uiFont1 .ex-card,body.uiFont1 .stex-form,body.uiFont1 .stex-item,body.uiFont1 .log-box,body.uiFont1 .rt-wrap,body.uiFont1 .fbd-section,body.uiFont1 .nw-banner,body.uiFont1 .hdr,body.uiFont1 .tabs,body.uiFont1 .newton-wrap{font-family:'VT323',monospace!important;}
+body.uiFont1 .ctrl-card *,body.uiFont1 .sl-card *,body.uiFont1 .ex-card *,body.uiFont1 .stex-form *,body.uiFont1 .stex-item *,body.uiFont1 .log-box *,body.uiFont1 .rt-wrap *,body.uiFont1 .fbd-section *,body.uiFont1 .nw-banner *,body.uiFont1 .hdr *,body.uiFont1 .tabs *,body.uiFont1 .newton-wrap *{font-family:'VT323',monospace!important;font-size:14px!important;}
+body.uiFont2 .ctrl-card,body.uiFont2 .sl-card,body.uiFont2 .ex-card,body.uiFont2 .stex-form,body.uiFont2 .stex-item,body.uiFont2 .log-box,body.uiFont2 .rt-wrap,body.uiFont2 .fbd-section,body.uiFont2 .nw-banner,body.uiFont2 .hdr,body.uiFont2 .tabs,body.uiFont2 .newton-wrap{font-family:'Orbitron',sans-serif!important;}
+body.uiFont2 .ctrl-card *,body.uiFont2 .sl-card *,body.uiFont2 .ex-card *,body.uiFont2 .stex-form *,body.uiFont2 .stex-item *,body.uiFont2 .log-box *,body.uiFont2 .rt-wrap *,body.uiFont2 .fbd-section *,body.uiFont2 .nw-banner *,body.uiFont2 .hdr *,body.uiFont2 .tabs *,body.uiFont2 .newton-wrap *{font-family:'Orbitron',sans-serif!important;font-size:9px!important;}
+body.uiFont3 .ctrl-card,body.uiFont3 .sl-card,body.uiFont3 .ex-card,body.uiFont3 .stex-form,body.uiFont3 .stex-item,body.uiFont3 .log-box,body.uiFont3 .rt-wrap,body.uiFont3 .fbd-section,body.uiFont3 .nw-banner,body.uiFont3 .hdr,body.uiFont3 .tabs,body.uiFont3 .newton-wrap{font-family:'Share Tech Mono',monospace!important;}
+body.uiFont3 .ctrl-card *,body.uiFont3 .sl-card *,body.uiFont3 .ex-card *,body.uiFont3 .stex-form *,body.uiFont3 .stex-item *,body.uiFont3 .log-box *,body.uiFont3 .rt-wrap *,body.uiFont3 .fbd-section *,body.uiFont3 .nw-banner *,body.uiFont3 .hdr *,body.uiFont3 .tabs *,body.uiFont3 .newton-wrap *{font-family:'Share Tech Mono',monospace!important;font-size:11px!important;}
+/* Direct numeric input replacing slider "rueda" as primary value entry */
+.spin-input{width:56px;background:#080816;border:1px solid #3a3a60;color:var(--gold);padding:3px 4px;font-size:8px;font-family:inherit;text-align:right;}
+.spin-input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 4px var(--gold);}
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --gold:#FAC775;--blue:#378ADD;--red:#D85A30;--bg:#06060f;
+  --card:#0e0e1c;--border:#1e2038;--text:#cdd4e0;--dim:#5a6080;
+}
+body,html{background:var(--bg);font-family:'Press Start 2P',monospace;font-size:10px;color:var(--text);overflow-x:hidden;}
+#root{width:100%;max-width:960px;margin:0 auto;}
+
+/* HEADER */
+.hdr{background:#09091a;border-bottom:3px solid var(--gold);padding:8px 10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;}
+.hdr-title{font-size:9px;color:var(--gold);letter-spacing:2px;text-shadow:0 0 8px var(--gold);}
+.hdr-btns{display:flex;gap:5px;flex-wrap:wrap;}
+.mode-btn{padding:5px 9px;font-size:7px;font-family:'Press Start 2P',monospace;border:2px solid #2a2a44;background:#111128;color:#6070a0;cursor:pointer;}
+.mode-btn.active{border-color:var(--gold);background:#1a1400;color:var(--gold);box-shadow:0 0 6px var(--gold);}
+.px-btn{padding:5px 8px;font-size:7px;font-family:'Press Start 2P',monospace;border:2px solid #2a2a44;background:#111128;color:#6070a0;cursor:pointer;}
+.px-btn:hover{border-color:#60a5ff;color:#60a5ff;}
+
+/* TABS */
+.tabs{display:flex;border-bottom:2px solid var(--border);background:#08081a;}
+.tab{padding:8px 10px;font-size:7px;font-family:'Press Start 2P',monospace;color:var(--dim);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+
+/* SCENE */
+.scene-wrap{position:relative;overflow:hidden;}
+#mainCanvas{display:block;width:100%;cursor:crosshair;user-select:none;}
+#mainCanvas.dragging{cursor:grabbing;}
+#mainCanvas.hovering{cursor:grab;}
+/* Drag hint tooltip */
+#dragHint{position:absolute;top:5px;left:50%;transform:translateX(-50%);font-size:6px;font-family:'Press Start 2P',monospace;color:rgba(250,199,117,0.7);pointer-events:none;background:rgba(0,0,0,0.5);padding:3px 7px;border:1px solid rgba(250,199,117,0.3);white-space:nowrap;}
+
+/* NEWTON POPUP */
+.newton-wrap{position:absolute;bottom:8px;right:8px;width:200px;background:rgba(6,6,18,0.96);border:2px solid var(--gold);padding:8px;display:none;z-index:10;}
+.newton-wrap.show{display:block;}
+.newton-header{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.newton-name{font-size:7px;color:var(--gold);}
+.newton-text{font-size:7px;color:#a0aac0;line-height:1.8;}
+.newton-close{position:absolute;top:5px;right:7px;cursor:pointer;color:var(--dim);font-size:10px;}
+.newton-nav{display:flex;gap:4px;margin-top:6px;}
+.newton-nav button{flex:1;padding:3px;font-size:6px;font-family:'Press Start 2P',monospace;border:1px solid var(--border);background:#111;color:var(--dim);cursor:pointer;}
+.newton-nav button:hover{border-color:var(--gold);color:var(--gold);}
+.newton-trigger{position:absolute;bottom:8px;right:8px;padding:4px 7px;font-size:6px;font-family:'Press Start 2P',monospace;border:2px solid var(--gold);background:#0d0d00;color:var(--gold);cursor:pointer;z-index:5;}
+
+/* BANNER */
+.nw-banner{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:2px solid var(--border);}
+.nw-cell{padding:6px 8px;border-right:1px solid var(--border);background:#0a0a18;}
+.nw-cell:last-child{border-right:none;}
+.nw-label{font-size:6px;color:var(--gold);margin-bottom:3px;}
+.nw-val{font-size:10px;color:var(--text);}
+
+/* CONTROLS */
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:7px;}
+.ctrl-card{background:var(--card);border:2px solid var(--border);padding:8px;}
+.ctrl-title{font-size:7px;margin-bottom:8px;}
+.ctrl-row{display:flex;align-items:center;gap:5px;margin-bottom:7px;}
+.ctrl-row label{font-size:7px;color:#7080a0;width:70px;flex-shrink:0;}
+.ctrl-val{font-size:8px;color:var(--text);min-width:52px;text-align:right;}
+.ctrl-row input[type=range]{flex:1;accent-color:var(--gold);height:3px;cursor:pointer;}
+.ctrl-row input[type=number]{flex:1;background:#080816;border:1px solid #2a2a44;color:var(--text);padding:3px 6px;font-size:8px;font-family:'Press Start 2P',monospace;}
+/* Spinners */
+.spin-row{display:flex;align-items:center;gap:5px;margin-bottom:7px;}
+.spin-row label{font-size:7px;color:#7080a0;width:70px;flex-shrink:0;}
+.spin-box{display:flex;align-items:center;gap:3px;flex:1;}
+.spin-val{font-size:8px;color:var(--text);min-width:52px;text-align:right;}
+.spin-btn{width:20px;height:20px;font-size:12px;background:#1a1a30;border:1px solid #3a3a60;color:var(--gold);cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;font-family:monospace;}
+.spin-btn:hover{background:#2a2a50;}
+.spin-track{flex:1;height:4px;background:#1a1a30;border:1px solid #2a2a44;position:relative;cursor:pointer;}
+.spin-fill{height:100%;background:var(--gold);}
+
+/* ELASTICIDAD / FRICCION */
+.sliders-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 7px 7px;}
+.sl-card{background:var(--card);border:2px solid var(--border);padding:7px;}
+.sl-title{font-size:7px;color:var(--gold);margin-bottom:5px;}
+
+/* BTNS */
+.btns{display:flex;gap:5px;padding:0 7px 7px;flex-wrap:wrap;}
+.btn{flex:1;min-width:70px;padding:8px 5px;font-size:7px;font-family:'Press Start 2P',monospace;border:2px solid #2a2a44;background:#111128;color:var(--text);cursor:pointer;transition:all .1s;}
+.btn:hover{border-color:var(--gold);color:var(--gold);}
+.btn-red{border-color:#E24B4A!important;color:#E24B4A!important;}
+.btn-active{border-color:#44ff88!important;color:#44ff88!important;}
+
+/* RESULTS TABLE */
+.rt-wrap{display:none;margin:0 7px 7px;background:var(--card);border:2px solid var(--border);overflow:hidden;}
+.rt-wrap.show{display:block;}
+.rt-hdr{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border);}
+.rt-ph{padding:5px;font-size:6px;text-align:center;border-right:1px solid var(--border);background:#070710;color:var(--dim);}
+.rt-ph:last-child{border-right:none;}
+.rt-ph.act{background:#1a1400;color:var(--gold);}
+.rt-body{display:grid;grid-template-columns:repeat(3,1fr);}
+.rt-col{border-right:1px solid var(--border);padding:6px 8px;}
+.rt-col:last-child{border-right:none;}
+.rt-row{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #08081a;}
+.rt-lbl{font-size:6px;color:var(--dim);}
+.rt-v{font-size:7px;}.rt-v.ca{color:var(--blue);}.rt-v.cb{color:var(--red);}.rt-v.cn{color:var(--text);}
+.rt-ttl{font-size:6px;color:var(--gold);margin-bottom:4px;}
+
+/* FREE BODY DIAGRAM */
+.fbd-section{margin:0 7px 7px;background:var(--card);border:2px solid var(--border);padding:8px;}
+.fbd-title{font-size:7px;color:var(--gold);margin-bottom:8px;}
+.fbd-row{display:flex;gap:8px;justify-content:center;}
+.fbd-canvas{border:1px solid #2a2a44;background:#070714;}
+
+/* LOG */
+.log-box{background:#040410;border:1px solid var(--border);margin:0 7px 5px;padding:5px 8px;max-height:52px;overflow-y:auto;}
+.log-e{font-size:7px;color:var(--dim);line-height:1.8;}
+.hl{color:var(--text);}
+.st{text-align:center;font-size:7px;color:var(--dim);padding-bottom:6px;}
+
+/* EXERCISES PANEL */
+.ex-panel{padding:7px;}
+.ex-intro{font-size:7px;color:#8090b0;line-height:1.9;margin-bottom:10px;}
+.ex-card{background:var(--card);border:2px solid var(--border);padding:9px;margin-bottom:8px;}
+.ex-num{font-size:6px;color:var(--gold);margin-bottom:5px;}
+.ex-desc{font-size:7px;color:#9aa0b8;line-height:1.9;margin-bottom:7px;}
+.ex-data{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:7px;}
+.ex-datum{font-size:6px;color:#7080a0;}
+.ex-datum span{color:var(--text);}
+.ex-sol{background:#040410;border:1px solid #1a2030;padding:6px;margin-bottom:6px;}
+.ex-sol-title{font-size:6px;color:#44cc88;margin-bottom:4px;}
+.ex-sol-step{font-size:6px;color:#7090a8;line-height:1.8;margin-bottom:3px;}
+.ex-sol span{color:#e0e8ff;}
+.ex-load-btn{padding:5px 8px;font-size:6px;font-family:'Press Start 2P',monospace;border:2px solid var(--blue);background:#08101c;color:var(--blue);cursor:pointer;}
+.ex-load-btn:hover{background:#0d1828;box-shadow:0 0 5px var(--blue);}
+
+/* STUDENT EXERCISES */
+.stex-panel{padding:7px;}
+.stex-form{background:var(--card);border:2px solid var(--border);padding:9px;margin-bottom:8px;}
+.stex-form-title{font-size:7px;color:var(--gold);margin-bottom:8px;}
+.stex-field{margin-bottom:7px;}
+.stex-field label{font-size:6px;color:#7080a0;display:block;margin-bottom:4px;}
+.stex-field input,.stex-field textarea{width:100%;background:#040410;border:1px solid #2a2a44;color:var(--text);padding:5px 7px;font-size:7px;font-family:'Press Start 2P',monospace;resize:vertical;}
+.stex-field textarea{min-height:55px;}
+.stex-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
+.stex-solve-btn{padding:7px;font-size:7px;font-family:'Press Start 2P',monospace;border:2px solid #44cc88;background:#041408;color:#44cc88;cursor:pointer;width:100%;margin-top:4px;}
+.stex-solve-btn:hover{background:#082010;}
+.stex-result{background:#040410;border:2px solid #1a3020;padding:8px;margin-top:7px;display:none;}
+.stex-result.show{display:block;}
+.stex-result-title{font-size:7px;color:#44cc88;margin-bottom:6px;}
+.stex-step{font-size:7px;color:#8090a0;line-height:1.9;margin-bottom:4px;}
+.stex-step span{color:#d0e8ff;}
+.stex-step b{color:var(--gold);}
+.stex-list{margin-top:10px;}
+.stex-item{background:var(--card);border:1px solid var(--border);padding:8px;margin-bottom:6px;}
+.stex-item-title{font-size:6px;color:#8090b0;margin-bottom:4px;}
+.stex-item-desc{font-size:7px;color:#6070a0;line-height:1.8;}
+.stex-item-load{padding:4px 7px;font-size:6px;font-family:'Press Start 2P',monospace;border:1px solid var(--gold);background:#0a0800;color:var(--gold);cursor:pointer;margin-top:5px;}
+
+/* SKIN GRADIENTS per scene */
+body.skin0{background:linear-gradient(180deg,#0d0c18 0%,#0a0810 100%);}
+body.skin1{background:linear-gradient(180deg,#0a1022 0%,#060a14 100%);}
+body.skin2{background:linear-gradient(180deg,#020208 0%,#000004 100%);}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:#08081a;}
+::-webkit-scrollbar-thumb{background:#2a2a44;}
+</style>
+</head>
+<body class="skin0">
+<div id="root">
+
+<!-- HEADER -->
+<div class="hdr">
+  <span class="hdr-title">▶ 3A LEY DE NEWTON</span>
+  <div class="hdr-btns">
+    <button class="mode-btn active" id="btnCars" onclick="setMode('cars')">CARROS</button>
+    <button class="mode-btn" id="btnPeople" onclick="setMode('people')">FUERZAS</button>
+    <button class="px-btn" onclick="cycleSkin()">ESCENA</button>
+    <button class="px-btn" id="sizeBtn" onclick="cycleSize()">8x8</button>
+    <button class="px-btn" id="fontBtn" onclick="cycleFont()">FUENTE: PIXEL</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('sim')" id="tab-sim">SIMULADOR</div>
+  <div class="tab" onclick="showTab('exercises')" id="tab-exercises">EJERCICIOS</div>
+  <div class="tab" onclick="showTab('student')" id="tab-student">TUS EJERCICIOS</div>
+</div>
+
+<!-- ===== SIMULATOR PANEL ===== -->
+<div id="panel-sim">
+
+<div class="scene-wrap" id="sceneWrap">
+  <canvas id="mainCanvas"></canvas>
+  <div id="dragHint">ARRASTRA ◄ A ► ó ◄ B ► · Click derecho = invertir direccion</div>
+  <button class="newton-trigger" id="newtonTrigger" onclick="toggleNewton()">NEWTON</button>
+  <div class="newton-wrap" id="newtonBox">
+    <span class="newton-close" onclick="toggleNewton()">×</span>
+    <div class="newton-header">
+      <canvas id="newtonAvatar" width="32" height="32" style="flex-shrink:0;image-rendering:pixelated;"></canvas>
+      <span class="newton-name">ISAAC NEWTON</span>
+    </div>
+    <div class="newton-text" id="newtonText"></div>
+    <div class="newton-nav">
+      <button onclick="prevFact()">◄ ANT</button>
+      <button onclick="nextFact()">SIG ►</button>
+    </div>
+  </div>
+</div>
+
+<div class="nw-banner">
+  <div class="nw-cell"><div class="nw-label">ACCION A</div><div class="nw-val" id="nwA">—</div></div>
+  <div class="nw-cell"><div class="nw-label">REACCION B</div><div class="nw-val" id="nwB">—</div></div>
+  <div class="nw-cell"><div class="nw-label">MOMENTO</div><div class="nw-val" id="nwM">—</div></div>
+  <div class="nw-cell"><div class="nw-label">COLISION</div><div class="nw-val" id="nwT">—</div></div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <div class="ctrl-card">
+    <div class="ctrl-title" style="color:var(--blue);">▣ OBJETO A</div>
+    <div class="spin-row">
+      <label>Masa (kg)</label>
+      <div class="spin-box">
+        <button class="spin-btn" onclick="adjustSpin('mA',-1)">−</button>
+        <div class="spin-track" id="mA-track" onclick="trackClick(event,'mA')"><div class="spin-fill" id="mA-fill" style="width:20%"></div></div>
+        <button class="spin-btn" onclick="adjustSpin('mA',1)">+</button>
+      </div>
+      <input type="number" class="spin-input" id="mAv" min="1" max="20" step="1" value="5" onchange="setSpinDirect('mA',this.value)"><span style="font-size:6px;color:var(--dim);margin-left:2px;">kg</span>
+    </div>
+    <div class="spin-row">
+      <label>Vel (m/s)</label>
+      <div class="spin-box">
+        <button class="spin-btn" onclick="adjustSpin('vA',-1)">−</button>
+        <div class="spin-track" id="vA-track" onclick="trackClick(event,'vA')"><div class="spin-fill" id="vA-fill" style="width:71%"></div></div>
+        <button class="spin-btn" onclick="adjustSpin('vA',1)">+</button>
+      </div>
+      <input type="number" class="spin-input" id="vAv" min="-12" max="12" step="0.5" value="5" onchange="setSpinDirect('vA',this.value)"><span style="font-size:6px;color:var(--dim);margin-left:2px;">m/s</span>
+    </div>
+    <div class="ctrl-row">
+      <label>Fuerza (N)</label>
+      <span class="spin-val" id="fAv" style="color:var(--blue);">— N</span>
+    </div>
+    <div class="ctrl-row">
+      <label>Posicion</label>
+      <input type="number" id="pA" min="0" max="500" value="150">
+      <span style="font-size:7px;color:var(--dim)">m</span>
+    </div>
+  </div>
+  <div class="ctrl-card">
+    <div class="ctrl-title" style="color:var(--red);">▣ OBJETO B</div>
+    <div class="spin-row">
+      <label>Masa (kg)</label>
+      <div class="spin-box">
+        <button class="spin-btn" onclick="adjustSpin('mB',-1)">−</button>
+        <div class="spin-track" id="mB-track" onclick="trackClick(event,'mB')"><div class="spin-fill" id="mB-fill" style="width:20%"></div></div>
+        <button class="spin-btn" onclick="adjustSpin('mB',1)">+</button>
+      </div>
+      <input type="number" class="spin-input" id="mBv" min="1" max="20" step="1" value="5" onchange="setSpinDirect('mB',this.value)"><span style="font-size:6px;color:var(--dim);margin-left:2px;">kg</span>
+    </div>
+    <div class="spin-row">
+      <label>Vel (m/s)</label>
+      <div class="spin-box">
+        <button class="spin-btn" onclick="adjustSpin('vB',-1)">−</button>
+        <div class="spin-track" id="vB-track" onclick="trackClick(event,'vB')"><div class="spin-fill" id="vB-fill" style="width:29%"></div></div>
+        <button class="spin-btn" onclick="adjustSpin('vB',1)">+</button>
+      </div>
+      <input type="number" class="spin-input" id="vBv" min="-12" max="12" step="0.5" value="-3" onchange="setSpinDirect('vB',this.value)"><span style="font-size:6px;color:var(--dim);margin-left:2px;">m/s</span>
+    </div>
+    <div class="ctrl-row">
+      <label>Fuerza (N)</label>
+      <span class="spin-val" id="fBv" style="color:var(--red);">— N</span>
+    </div>
+    <div class="ctrl-row">
+      <label>Posicion</label>
+      <input type="number" id="pB" min="0" max="500" value="164">
+      <span style="font-size:7px;color:var(--dim)">m</span>
+    </div>
+  </div>
+</div>
+
+<div class="sliders-row">
+  <div class="sl-card">
+    <div class="sl-title">ELASTICIDAD (e)</div>
+    <div class="spin-row" style="margin:0">
+      <div class="spin-box">
+        <button class="spin-btn" onclick="adjustSpin('coef',-0.05)">−</button>
+        <div class="spin-track" id="coef-track" onclick="trackClick(event,'coef')"><div class="spin-fill" id="coef-fill" style="width:70%"></div></div>
+        <button class="spin-btn" onclick="adjustSpin('coef',0.05)">+</button>
+      </div>
+      <input type="number" class="spin-input" id="eVl" min="0" max="1" step="0.05" value="0.70" onchange="setSpinDirect('coef',this.value)">
+    </div>
+    <div style="font-size:6px;color:var(--dim);margin-top:3px;" id="eLbl">Parcialmente inelastica</div>
+  </div>
+  <div class="sl-card">
+    <div class="sl-title">FRICCION (μ)</div>
+    <div class="spin-row" style="margin:0">
+      <div class="spin-box">
+        <button class="spin-btn" onclick="adjustSpin('mu',-0.05)">−</button>
+        <div class="spin-track" id="mu-track" onclick="trackClick(event,'mu')"><div class="spin-fill" id="mu-fill" style="width:10%"></div></div>
+        <button class="spin-btn" onclick="adjustSpin('mu',0.05)">+</button>
+      </div>
+      <input type="number" class="spin-input" id="muVl" min="0" max="1" step="0.05" value="0.10" onchange="setSpinDirect('mu',this.value)">
+    </div>
+    <div style="font-size:6px;color:var(--dim);margin-top:3px;">rozamiento cinetico</div>
+  </div>
+</div>
+
+<div class="btns">
+  <button class="btn" onclick="startSim()">▶ INICIAR</button>
+  <button class="btn" id="pauseBtn" onclick="togglePause()">⏸ PAUSAR</button>
+  <button class="btn" id="slowBtn" onclick="toggleSlow()">🐢 LENTO</button>
+  <button class="btn" id="resetBtn" onclick="resetSim()">↺ REINICIAR</button>
+</div>
+
+<!-- FREE BODY DIAGRAM -->
+<div class="fbd-section" id="fbdSection">
+  <div class="fbd-title">DIAGRAMA DE CUERPO LIBRE</div>
+  <div class="fbd-row">
+    <div style="text-align:center">
+      <div style="font-size:6px;color:var(--blue);margin-bottom:3px;">OBJETO A</div>
+      <canvas id="fbdA" class="fbd-canvas" width="110" height="110" style="image-rendering:pixelated;"></canvas>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:6px;color:var(--red);margin-bottom:3px;">OBJETO B</div>
+      <canvas id="fbdB" class="fbd-canvas" width="110" height="110" style="image-rendering:pixelated;"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS TABLE -->
+<div class="rt-wrap" id="rtWrap">
+  <div class="rt-hdr">
+    <div class="rt-ph">INICIO</div>
+    <div class="rt-ph" id="rtPhCol">CHOQUE</div>
+    <div class="rt-ph">FINAL</div>
+  </div>
+  <div class="rt-body">
+    <div class="rt-col">
+      <div class="rt-ttl">Condiciones</div>
+      <div class="rt-row"><span class="rt-lbl">Pos A</span><span class="rt-v ca" id="ti-pA">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">Pos B</span><span class="rt-v cb" id="ti-pB">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">v0 A</span><span class="rt-v ca" id="ti-vA">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">v0 B</span><span class="rt-v cb" id="ti-vB">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">mA</span><span class="rt-v ca" id="ti-mA">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">mB</span><span class="rt-v cb" id="ti-mB">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">KE total</span><span class="rt-v cn" id="ti-ke">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">p total</span><span class="rt-v cn" id="ti-p">—</span></div>
+    </div>
+    <div class="rt-col" id="rtColChoque">
+      <div class="rt-ttl">Impacto</div>
+      <div id="choqueContent">
+        <div class="rt-row"><span class="rt-lbl">t choque</span><span class="rt-v cn" id="tc-t">—</span></div>
+        <div class="rt-row"><span class="rt-lbl">vA antes</span><span class="rt-v ca" id="tc-vAb">—</span></div>
+        <div class="rt-row"><span class="rt-lbl">vB antes</span><span class="rt-v cb" id="tc-vBb">—</span></div>
+        <div class="rt-row"><span class="rt-lbl">v'A</span><span class="rt-v ca" id="tc-vAd">—</span></div>
+        <div class="rt-row"><span class="rt-lbl">v'B</span><span class="rt-v cb" id="tc-vBd">—</span></div>
+        <div class="rt-row"><span class="rt-lbl">F accion (N)</span><span class="rt-v ca" id="tc-fa">—</span></div>
+        <div class="rt-row"><span class="rt-lbl">F reaccion (N)</span><span class="rt-v cb" id="tc-fb">—</span></div>
+        <div class="rt-row"><span class="rt-lbl">ΔKE</span><span class="rt-v cn" id="tc-dke">—</span></div>
+      </div>
+      <div id="noChoqueMsg" style="display:none;font-size:7px;color:var(--dim);padding:4px 0;">Sin choque detectado.</div>
+    </div>
+    <div class="rt-col">
+      <div class="rt-ttl">Resultado</div>
+      <div class="rt-row"><span class="rt-lbl">Pos final A</span><span class="rt-v ca" id="tf-pA">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">Pos final B</span><span class="rt-v cb" id="tf-pB">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">Rec. A</span><span class="rt-v ca" id="tf-rA">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">Rec. B</span><span class="rt-v cb" id="tf-rB">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">ΔKE fric</span><span class="rt-v cn" id="tf-ef">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">ΔKE col</span><span class="rt-v cn" id="tf-ec">—</span></div>
+      <div class="rt-row"><span class="rt-lbl">KE disipada</span><span class="rt-v cn" id="tf-et">—</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="log-box" id="logBox"><div class="log-e">Configura y presiona <span class="hl">INICIAR</span>.</div></div>
+<div class="st" id="stLbl">Listo</div>
+</div><!-- /panel-sim -->
+
+<!-- ===== EXERCISES PANEL ===== -->
+<div id="panel-exercises" style="display:none;">
+<div class="ex-panel">
+  <div class="ex-intro">Ejercicios resueltos que justifican la 3a Ley de Newton demostrada en el simulador. Usa el boton CARGAR para preconfigurar el simulador con cada ejercicio.</div>
+
+  <div class="ex-card">
+    <div class="ex-num">EJERCICIO 1 — CHOQUE ELASTICO</div>
+    <div class="ex-desc">Dos carros de igual masa (5 kg) chocan: A viaja a +6 m/s y B está en reposo. ¿Qué velocidades tendrán después si e = 1?</div>
+    <div class="ex-data">
+      <div class="ex-datum">mA = <span>5 kg</span></div>
+      <div class="ex-datum">mB = <span>5 kg</span></div>
+      <div class="ex-datum">v₀A = <span>+6 m/s</span></div>
+      <div class="ex-datum">v₀B = <span>0 m/s</span></div>
+      <div class="ex-datum">e = <span>1.0</span></div>
+      <div class="ex-datum">μ = <span>0.05</span></div>
+    </div>
+    <div class="ex-sol">
+      <div class="ex-sol-title">▷ SOLUCION PASO A PASO</div>
+      <div class="ex-sol-step">1) Conservacion de momento: p = mA·v₀A + mB·v₀B = <span>5×6 + 5×0 = 30 kg·m/s</span></div>
+      <div class="ex-sol-step">2) Para e=1 (elastica): v'A = (mA−mB)v₀A/(mA+mB) = <span>(5−5)×6/10 = 0 m/s</span></div>
+      <div class="ex-sol-step">3) v'B = 2mA·v₀A/(mA+mB) = <span>2×5×6/10 = +6 m/s</span></div>
+      <div class="ex-sol-step">4) <b>3a Ley:</b> A empujó B con fuerza F → B empujó A con −F. A frena completamente y transfiere todo su movimiento.</div>
+      <div class="ex-sol-step">5) Verificación KE: antes = ½×5×36 = 90 J | después = ½×5×36 = <span>90 J ✓ (se conserva KE)</span></div>
+    </div>
+    <button class="ex-load-btn" onclick="loadExercise(1)">▶ CARGAR EN SIMULADOR</button>
+  </div>
+
+  <div class="ex-card">
+    <div class="ex-num">EJERCICIO 2 — CHOQUE INELASTICO PERFECTO</div>
+    <div class="ex-desc">Carro A (8 kg, +4 m/s) choca contra B (4 kg, 0 m/s). Se pegan (e=0). ¿Velocidad final del sistema?</div>
+    <div class="ex-data">
+      <div class="ex-datum">mA = <span>8 kg</span></div>
+      <div class="ex-datum">mB = <span>4 kg</span></div>
+      <div class="ex-datum">v₀A = <span>+4 m/s</span></div>
+      <div class="ex-datum">v₀B = <span>0 m/s</span></div>
+      <div class="ex-datum">e = <span>0.0</span></div>
+      <div class="ex-datum">μ = <span>0.10</span></div>
+    </div>
+    <div class="ex-sol">
+      <div class="ex-sol-title">▷ SOLUCION PASO A PASO</div>
+      <div class="ex-sol-step">1) p total = 8×4 + 4×0 = <span>32 kg·m/s</span></div>
+      <div class="ex-sol-step">2) Para e=0: v'f = p/(mA+mB) = <span>32/12 ≈ 2.67 m/s</span> (ambos iguales)</div>
+      <div class="ex-sol-step">3) <b>3a Ley:</b> durante el choque, A ejerce F sobre B y B ejerce −F sobre A. Misma magnitud, dirección opuesta.</div>
+      <div class="ex-sol-step">4) KE antes = ½×8×16 = 64 J | KE después = ½×12×7.11 = <span>42.67 J → se perdieron 21.33 J (calor, deformación)</span></div>
+    </div>
+    <button class="ex-load-btn" onclick="loadExercise(2)">▶ CARGAR EN SIMULADOR</button>
+  </div>
+
+  <div class="ex-card">
+    <div class="ex-num">EJERCICIO 3 — MASAS DISTINTAS (PARCIAL)</div>
+    <div class="ex-desc">A (10 kg, +5 m/s) choca con B (2 kg, −3 m/s) con e=0.7. ¿Cuánto cambia cada velocidad? ¿Se cumple la 3a Ley?</div>
+    <div class="ex-data">
+      <div class="ex-datum">mA = <span>10 kg</span></div>
+      <div class="ex-datum">mB = <span>2 kg</span></div>
+      <div class="ex-datum">v₀A = <span>+5 m/s</span></div>
+      <div class="ex-datum">v₀B = <span>−3 m/s</span></div>
+      <div class="ex-datum">e = <span>0.70</span></div>
+      <div class="ex-datum">μ = <span>0.08</span></div>
+    </div>
+    <div class="ex-sol">
+      <div class="ex-sol-title">▷ SOLUCION PASO A PASO</div>
+      <div class="ex-sol-step">1) p = 10×5 + 2×(−3) = <span>44 kg·m/s</span></div>
+      <div class="ex-sol-step">2) v'A = (p − mB×e×(v₀A−v₀B))/(mA+mB) = (44 − 2×0.7×8)/12 = <span>44−11.2)/12 ≈ 2.73 m/s</span></div>
+      <div class="ex-sol-step">3) v'B = (p + mA×e×(v₀A−v₀B))/(mA+mB) = (44 + 10×0.7×8)/12 = <span>(44+56)/12 ≈ 8.33 m/s</span></div>
+      <div class="ex-sol-step">4) <b>3a Ley:</b> impulso A→B = mB×(v'B−v₀B) = 2×11.33 = <span>22.67 N·s</span></div>
+      <div class="ex-sol-step">5) impulso B→A = mA×(v'A−v₀A) = 10×(−2.27) = <span>−22.7 N·s ≈ igual y opuesto ✓</span></div>
+    </div>
+    <button class="ex-load-btn" onclick="loadExercise(3)">▶ CARGAR EN SIMULADOR</button>
+  </div>
+
+  <div class="ex-card">
+    <div class="ex-num">EJERCICIO 4 — PERSONAS EMPUJANDO</div>
+    <div class="ex-desc">Persona A (70 kg, empuja con 200 N) sobre persona B (50 kg). ¿Qué aceleración desarrolla cada una? Demuestra la 3a Ley.</div>
+    <div class="ex-data">
+      <div class="ex-datum">mA = <span>14 kg (escala)</span></div>
+      <div class="ex-datum">mB = <span>10 kg (escala)</span></div>
+      <div class="ex-datum">FA = <span>200 N</span></div>
+      <div class="ex-datum">FB = <span>−200 N</span></div>
+    </div>
+    <div class="ex-sol">
+      <div class="ex-sol-title">▷ SOLUCION PASO A PASO</div>
+      <div class="ex-sol-step">1) F = m × a → aA = F/mA = 200/70 = <span>2.86 m/s²</span> (hacia atrás)</div>
+      <div class="ex-sol-step">2) aB = F/mB = 200/50 = <span>4.0 m/s²</span> (hacia adelante)</div>
+      <div class="ex-sol-step">3) <b>3a Ley:</b> A empuja B con +200 N → B empuja A con −200 N. Misma fuerza, aceleraciones diferentes por distinta masa.</div>
+      <div class="ex-sol-step">4) B es más liviana: acelera MÁS aunque la fuerza es igual → confirma F=ma con misma F.</div>
+    </div>
+    <button class="ex-load-btn" onclick="loadExercise(4)">▶ CARGAR EN SIMULADOR</button>
+  </div>
+</div>
+</div><!-- /panel-exercises -->
+
+<!-- ===== STUDENT PANEL ===== -->
+<div id="panel-student" style="display:none;">
+<div class="stex-panel">
+  <div class="stex-form">
+    <div class="stex-form-title">✏ INGRESA TU EJERCICIO — El simulador lo resolverá</div>
+    <div class="stex-field">
+      <label>Descripción del ejercicio (opcional)</label>
+      <textarea id="stDesc" placeholder="Ej: Dos carros chocan en una pista sin friccion..."></textarea>
+    </div>
+    <div class="stex-grid">
+      <div class="stex-field">
+        <label>Masa A (kg)</label>
+        <input type="number" id="stMa" min="0.1" max="100" value="5" step="0.5">
+      </div>
+      <div class="stex-field">
+        <label>Masa B (kg)</label>
+        <input type="number" id="stMb" min="0.1" max="100" value="5" step="0.5">
+      </div>
+      <div class="stex-field">
+        <label>Vel. A (m/s)</label>
+        <input type="number" id="stVa" min="-12" max="12" value="6" step="0.5">
+      </div>
+      <div class="stex-field">
+        <label>Vel. B (m/s)</label>
+        <input type="number" id="stVb" min="-12" max="12" value="-2" step="0.5">
+      </div>
+      <div class="stex-field">
+        <label>Elasticidad (0-1)</label>
+        <input type="number" id="stE" min="0" max="1" value="0.8" step="0.05">
+      </div>
+      <div class="stex-field">
+        <label>Fricción μ (0-1)</label>
+        <input type="number" id="stMu" min="0" max="1" value="0.05" step="0.05">
+      </div>
+    </div>
+    <button class="stex-solve-btn" onclick="solveStudentEx()">▶▶ RESOLVER Y CARGAR EN SIMULADOR</button>
+    <div class="stex-result" id="stexResult">
+      <div class="stex-result-title">✓ SOLUCION CALCULADA</div>
+      <div id="stexSteps"></div>
+      <button class="ex-load-btn" style="margin-top:8px;" onclick="loadStudentEx()">▶ VER EN SIMULADOR</button>
+    </div>
+  </div>
+
+  <div class="stex-form-title" style="padding:0 0 6px 0;font-size:7px;color:var(--gold);">EJERCICIOS GUARDADOS</div>
+  <div class="stex-list" id="stexList">
+    <div style="font-size:7px;color:var(--dim);padding:8px;">Aún no hay ejercicios guardados. ¡Crea uno arriba!</div>
+  </div>
+</div>
+</div><!-- /panel-student -->
+
+</div><!-- /root -->
+
+<script>
+// ===================== STATE =====================
+const CV=document.getElementById('mainCanvas');
+const CX=CV.getContext('2d');
+const G=9.8,WMIN=0,WMAX=500,MIN_SEP=12;
+const ML=30,MR=30,RULER_H=22;
+
+let S=null,aid=null,paused=false,started=false,pXA=null,pXB=null;
+let mode='cars',skinIdx=0,pixelSize=8;
+let scrollX=0,frame=0;
+let newtonVisible=false,factIdx=0;
+let audioCtx=null;
+let slowMode=false;
+let savedExercises=[];
+let lastStudentEx=null;
+
+// Spin values
+const SPINS={
+  mA:{val:5,min:1,max:20,step:1},
+  mB:{val:5,min:1,max:20,step:1},
+  vA:{val:5,min:-12,max:12,step:1},
+  vB:{val:-3,min:-12,max:12,step:1},
+  coef:{val:0.7,min:0,max:1,step:0.05},
+  mu:{val:0.1,min:0,max:1,step:0.05},
+};
+
+function DT(){return slowMode?0.016:0.08;}
+
+// ===================== SKINS =====================
+const SKINS=[
+  {name:'Desierto',sky:['#0d0c1a','#111028','#1a2a3a'],ground:'#c8a055',road:'#3a3a50',stripe:'#e8e040',mountain:'#8a3030',mtn2:'#c05040'},
+  {name:'Ciudad',sky:['#1a2050','#203060','#2a4080'],ground:'#5a7a3a',road:'#2a2a3a',stripe:'#ffffff',mountain:'#3a4060',mtn2:'#4a5070'},
+  {name:'Noche',sky:['#000008','#050514','#0a0a20'],ground:'#2a3a2a',road:'#1a1a28',stripe:'#ff8800',mountain:'#1a1a30',mtn2:'#252535'},
+];
+const BODY_GRADIENTS=['linear-gradient(180deg,#0d0c18 0%,#0a0810 100%)','linear-gradient(180deg,#0a1022 0%,#060a14 100%)','linear-gradient(180deg,#020208 0%,#000004 100%)'];
+
+const FACTS=[
+  'Naci en 1643 en Woolsthorpe, Inglaterra. La Gran Plaga cerró Cambridge... y descubrí el cálculo en casa.',
+  'La manzana cayendo: vi una caer en mi jardín y pensé — si llega al árbol, ¿llega a la Luna?',
+  'Mi 3a Ley: toda ACCIÓN tiene una REACCIÓN IGUAL y OPUESTA. Los objetos se empujan con la misma fuerza!',
+  'Momento: p = m×v. En choque sin fricción, el momento TOTAL se conserva siempre.',
+  'e=1: elástica, se conserva KE. e=0: se pegan. La realidad está en el medio.',
+  'Inventé el cálculo, describí la gravedad y descompuse la luz blanca. No estuvo mal para una pandemia.',
+  '3a Ley en cohetes: gases salen (acción) → cohete avanza (reacción). ¡Mismo principio!',
+];
+
+// ===================== AUDIO =====================
+function getAudioCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(freq,dur,type='sine',vol=0.15){
+  try{const ac=getAudioCtx();const o=ac.createOscillator(),g=ac.createGain();
+  o.connect(g);g.connect(ac.destination);o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+dur);
+  o.start();o.stop(ac.currentTime+dur);}catch(e){}
+}
+function playEngineRev(){
+  try{const ac=getAudioCtx();
+  const buf=ac.createBuffer(1,ac.sampleRate*0.15,ac.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*0.3*(1-i/d.length);
+  const s=ac.createBufferSource();s.buffer=buf;
+  const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=120;f.Q.value=2;
+  s.connect(f);f.connect(ac.destination);s.start();}catch(e){}
+}
+function playCollision(){
+  try{const ac=getAudioCtx();
+  const dur=0.5,sr=ac.sampleRate;
+  const buf=ac.createBuffer(1,sr*dur,sr);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++){const t=i/sr;d[i]=(Math.random()*2-1)*Math.exp(-t*8)*0.8;}
+  const s=ac.createBufferSource();s.buffer=buf;
+  const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=400;
+  const g=ac.createGain();g.gain.setValueAtTime(0.5,ac.currentTime);
+  s.connect(f);f.connect(g);g.connect(ac.destination);s.start();
+  playTone(60,0.4,'sine',0.3);setTimeout(()=>playTone(120,0.2,'sawtooth',0.2),40);}catch(e){}
+}
+function playAccel(){playTone(180,0.1,'sawtooth',0.07);setTimeout(()=>playTone(220,0.08,'sawtooth',0.05),60);}
+function playComplete(){[400,500,600,800].forEach((f,i)=>setTimeout(()=>playTone(f,0.15,'sine',0.1),i*80));}
+function playPush(){playTone(200,0.08,'triangle',0.05);setTimeout(()=>playTone(150,0.06,'triangle',0.04),60);}
+
+// ===================== SPIN CONTROLS =====================
+function adjustSpin(id, delta){
+  const sp=SPINS[id];
+  sp.val=parseFloat((Math.min(sp.max,Math.max(sp.min,sp.val+delta))).toFixed(3));
+  updateSpinUI(id);
+  if(!started)idle();
+}
+function trackClick(e,id){
+  const sp=SPINS[id];
+  const rect=e.currentTarget.getBoundingClientRect();
+  const pct=(e.clientX-rect.left)/rect.width;
+  sp.val=parseFloat((sp.min+pct*(sp.max-sp.min)).toFixed(3));
+  sp.val=Math.round(sp.val/sp.step)*sp.step;
+  sp.val=Math.min(sp.max,Math.max(sp.min,sp.val));
+  updateSpinUI(id);
+  if(!started)idle();
+}
+function updateSpinUI(id){
+  const sp=SPINS[id];
+  const pct=((sp.val-sp.min)/(sp.max-sp.min)*100).toFixed(1);
+  const fill=document.getElementById(id+'-fill');
+  if(fill)fill.style.width=pct+'%';
+  if(id==='mA'){document.getElementById('mAv').value=sp.val;}
+  if(id==='mB'){document.getElementById('mBv').value=sp.val;}
+  if(id==='vA'){document.getElementById('vAv').value=sp.val;}
+  if(id==='vB'){document.getElementById('vBv').value=sp.val;}
+  if(id==='coef'){document.getElementById('eVl').value=sp.val.toFixed(2);document.getElementById('eLbl').textContent=sp.val>=0.95?'Elastica perfecta':sp.val<=0.05?'Inelastica perfecta':'Parcialmente inelastica';}
+  if(id==='mu'){document.getElementById('muVl').value=sp.val.toFixed(2);}
+  updateForces();
+}
+// Direct numeric entry — preferred way to set an exact value instead of dragging the slider ("rueda")
+function setSpinDirect(id,rawVal){
+  const sp=SPINS[id];
+  let v=parseFloat(rawVal);
+  if(isNaN(v))v=sp.val;
+  v=Math.min(sp.max,Math.max(sp.min,v));
+  v=Math.round(v/sp.step)*sp.step;
+  sp.val=parseFloat(v.toFixed(3));
+  updateSpinUI(id);
+  if(!started)idle();
+}
+// Font cycling for UI panels (canvas pixel-art keeps its retro font)
+const UI_FONTS=['PIXEL','VT323','ORBITRON','TECH MONO'];
+let fontIdx=0;
+function cycleFont(){
+  fontIdx=(fontIdx+1)%UI_FONTS.length;
+  document.body.classList.remove('uiFont1','uiFont2','uiFont3');
+  if(fontIdx===1)document.body.classList.add('uiFont1');
+  if(fontIdx===2)document.body.classList.add('uiFont2');
+  if(fontIdx===3)document.body.classList.add('uiFont3');
+  document.getElementById('fontBtn').textContent='FUENTE: '+UI_FONTS[fontIdx];
+}
+function updateForces(){
+  const vA=SPINS.vA.val,vB=SPINS.vB.val,mA=SPINS.mA.val,mB=SPINS.mB.val;
+  const fA=(mA*Math.abs(vA)*G*SPINS.mu.val).toFixed(1);
+  const fB=(mB*Math.abs(vB)*G*SPINS.mu.val).toFixed(1);
+  document.getElementById('fAv').textContent=fA+' N';
+  document.getElementById('fBv').textContent=fB+' N';
+}
+
+// ===================== TABS =====================
+function showTab(t){
+  ['sim','exercises','student'].forEach(id=>{
+    document.getElementById('panel-'+id).style.display=id===t?'block':'none';
+    document.getElementById('tab-'+id).classList.toggle('active',id===t);
+  });
+}
+
+// ===================== MODE / SKIN / SIZE =====================
+function setMode(m){
+  mode=m;
+  document.getElementById('btnCars').classList.toggle('active',m==='cars');
+  document.getElementById('btnPeople').classList.toggle('active',m==='people');
+  if(!started)idle();
+}
+function cycleSkin(){
+  skinIdx=(skinIdx+1)%SKINS.length;
+  document.body.style.background=BODY_GRADIENTS[skinIdx];
+  if(!started)idle();
+}
+function cycleSize(){
+  pixelSize=pixelSize===8?16:8;
+  document.getElementById('sizeBtn').textContent=pixelSize+'x'+pixelSize;
+  if(!started)idle();
+}
+function toggleSlow(){
+  slowMode=!slowMode;
+  document.getElementById('slowBtn').classList.toggle('btn-active',slowMode);
+  document.getElementById('slowBtn').textContent=slowMode?'🐢 LENTO ✓':'🐢 LENTO';
+}
+
+// ===================== NEWTON =====================
+function toggleNewton(){
+  newtonVisible=!newtonVisible;
+  document.getElementById('newtonBox').classList.toggle('show',newtonVisible);
+  document.getElementById('newtonTrigger').style.display=newtonVisible?'none':'block';
+  if(newtonVisible){drawNewtonAvatar();showFact();}
+}
+function showFact(){document.getElementById('newtonText').textContent=FACTS[factIdx];}
+function nextFact(){factIdx=(factIdx+1)%FACTS.length;showFact();}
+function prevFact(){factIdx=(factIdx-1+FACTS.length)%FACTS.length;showFact();}
+function drawNewtonAvatar(){
+  const c=document.getElementById('newtonAvatar'),cx=c.getContext('2d');
+  const P=2;cx.clearRect(0,0,32,32);
+  cx.imageSmoothingEnabled=false;
+  cx.fillStyle='#f5c090';
+  [[6,2],[7,2],[8,2],[6,3],[7,3],[8,3],[6,4],[7,4],[8,4]].forEach(([x,y])=>cx.fillRect(x*P,y*P,P,P));
+  cx.fillStyle='#c0a060';
+  [[4,4],[5,4],[9,4],[10,4],[4,5],[5,5],[9,5],[10,5],[4,6],[10,6],[4,7],[10,7]].forEach(([x,y])=>cx.fillRect(x*P,y*P,P,P));
+  cx.fillStyle='#2244aa';
+  [[5,6],[6,6],[7,6],[8,6],[9,6],[5,7],[9,7],[5,8],[6,8],[7,8],[8,8],[9,8],[5,9],[9,9]].forEach(([x,y])=>cx.fillRect(x*P,y*P,P,P));
+  cx.fillStyle='#f5c090';
+  [[3,8],[4,8],[10,8],[11,8],[3,9],[4,9],[10,9],[11,9]].forEach(([x,y])=>cx.fillRect(x*P,y*P,P,P));
+}
+
+// ===================== DRAW =====================
+function rsz(){
+  const w=CV.parentElement.getBoundingClientRect().width||480;
+  CV.width=w;CV.height=200;
+}
+function m2x(m){return ML+(m-WMIN)/(WMAX-WMIN)*(CV.width-ML-MR);}
+const P=()=>pixelSize;
+
+function drawBG(W,H){
+  const sk=SKINS[skinIdx];
+  const bands=sk.sky.length,skyH=H*0.55;
+  for(let i=0;i<bands;i++){CX.fillStyle=sk.sky[i];CX.fillRect(0,Math.floor(i*skyH/bands),W,Math.ceil(skyH/bands)+1);}
+  const pp=P();
+  const mtns=[{x:0.1*W,h:skyH*0.55,c:sk.mountain},{x:0.3*W,h:skyH*0.45,c:sk.mtn2},{x:0.5*W,h:skyH*0.6,c:sk.mountain},{x:0.7*W,h:skyH*0.42,c:sk.mtn2},{x:0.9*W,h:skyH*0.55,c:sk.mountain}];
+  const offs=-(scrollX*0.05)%(W*1.5);
+  CX.save();CX.translate(offs,0);
+  mtns.forEach(m=>{const pw=m.h*0.9;for(let py=0;py<=m.h;py+=pp){const rowW=pw*(py/m.h);CX.fillStyle=m.c;CX.fillRect(Math.floor((m.x-rowW/2)/pp)*pp,Math.floor((skyH-m.h+py)/pp)*pp,Math.ceil(rowW/pp)*pp,pp);}});
+  CX.restore();
+  const groundTop=skyH*0.88;
+  CX.fillStyle=sk.ground;CX.fillRect(0,groundTop,W,H-groundTop);
+  const roadTop=H*0.58;
+  CX.fillStyle=sk.road;CX.fillRect(0,roadTop,W,H-roadTop);
+  CX.fillStyle='rgba(0,0,0,0.15)';
+  for(let rx=0;rx<W;rx+=pp*2)for(let ry=roadTop;ry<H;ry+=pp*2)if(Math.sin(rx*7.3+ry*3.1)>0.7)CX.fillRect(rx,ry,pp,pp);
+  const strY=roadTop+(H-roadTop)*0.45;
+  const so=(-(scrollX*1.1))%(pp*20);
+  CX.fillStyle=sk.stripe;
+  for(let sx=so;sx<W+pp*20;sx+=pp*20)for(let sp2=0;sp2<pp*8;sp2+=pp)CX.fillRect(Math.floor(sx/pp)*pp,Math.floor(strY/pp)*pp,pp,pp);
+  CX.fillStyle='rgba(255,255,255,0.25)';
+  for(let ex=0;ex<W;ex+=pp)CX.fillRect(ex,Math.floor(roadTop/pp)*pp,pp,pp);
+  CX.fillStyle='#2d6e38';
+  for(let gx=0;gx<W;gx+=pp)CX.fillRect(gx,Math.floor((roadTop-pp*2)/pp)*pp,pp,pp*2);
+  const coffs=(-(scrollX*0.6))%(W*3);
+  CX.save();CX.translate(coffs,0);
+  [0.15,0.55,0.95,1.35,1.75].forEach(f=>drawCactus(f*W,groundTop+4,pp));
+  CX.restore();
+  if(skinIdx===1){const boffs=(-(scrollX*0.4))%(W*2);CX.save();CX.translate(boffs,0);[[0.1*W,groundTop-16,8],[0.4*W,groundTop-22,6],[0.7*W,groundTop-18,7],[1.1*W,groundTop-20,6]].forEach(([bx,by,bh])=>drawBuilding(bx,by,bh,H));CX.restore();}
+  if(skinIdx===2){for(let si=0;si<15;si++){const sx=(si*67+scrollX*0.02)%W,sy=(si*41)%50;CX.fillStyle='rgba(255,255,255,0.9)';CX.fillRect(sx,sy,pp-1,pp-1);}}
+}
+function drawCactus(x,y,pp){
+  CX.fillStyle='#3a7a20';
+  [[0,0],[0,1],[0,2],[0,3],[0,4]].forEach(([dx,dy])=>CX.fillRect(x+dx*pp,y-dy*pp,pp,pp));
+  [[-1,2],[-2,2],[-1,3],[1,3],[2,3],[1,2]].forEach(([dx,dy])=>CX.fillRect(x+dx*pp,y-dy*pp,pp,pp));
+  CX.fillRect(x,y-pp*5,pp,pp);
+}
+function drawBuilding(x,y,floors,H){
+  const W2=14,pp=P();
+  CX.fillStyle='#3a4060';CX.fillRect(x,y,W2,H-y);
+  CX.fillStyle='#FAC775';
+  for(let f=0;f<floors;f++)for(let wx=0;wx<2;wx++)if(Math.sin(x*2.1+f*3.7+wx*1.3)>0)CX.fillRect(x+3+wx*5,y+4+f*7,3,3);
+}
+function drawPixelCar(x,groundY,dir,color,lbl){
+  const pp=P();const bx=x-pp*4,by=groundY-pp*6;
+  CX.fillStyle=color;
+  [[1,2],[2,2],[3,2],[4,2],[5,2],[6,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[7,3],[0,4],[1,4],[2,4],[3,4],[4,4],[5,4],[6,4],[7,4]].forEach(([dx,dy])=>CX.fillRect(bx+dx*pp,by+dy*pp,pp,pp));
+  CX.fillStyle='#a0d8ef';
+  (dir>0?[[4,1],[5,1],[6,1],[4,2],[5,2]]:[[1,1],[2,1],[3,1],[2,2],[3,2]]).forEach(([dx,dy])=>CX.fillRect(bx+dx*pp,by+dy*pp,pp,pp));
+  CX.fillStyle='#111';
+  [[1,5],[2,5],[5,5],[6,5]].forEach(([dx,dy])=>CX.fillRect(bx+dx*pp,by+dy*pp,pp,pp));
+  CX.fillStyle='#888';
+  [[1,5],[5,5]].forEach(([dx,dy])=>CX.fillRect(bx+dx*pp+1,by+dy*pp+1,pp-2,pp-2));
+  if(frame%8<4){CX.fillStyle='rgba(180,180,180,0.5)';const ex=dir>0?bx-pp:bx+8*pp+pp;CX.fillRect(ex,by+pp*4,pp,pp);}
+  CX.fillStyle='rgba(255,255,255,0.9)';CX.font='bold '+(pp+1)+'px "Press Start 2P",monospace';CX.textAlign='center';
+  CX.fillText(lbl,bx+4*pp,by-pp-2);
+}
+const SKINS_PERSON=[{body:'#4488cc',pants:'#222244',hair:'#553300',skin:'#f5c090'},{body:'#cc4444',pants:'#443322',hair:'#111111',skin:'#f0c080'},{body:'#44aa44',pants:'#224422',hair:'#cc9900',skin:'#e8b870'}];
+let personSkin=0;
+function drawPixelPerson(x,groundY,dir,pushing,label,colorKey){
+  const pp=P(),sk=SKINS_PERSON[personSkin%3];
+  const bx=x,by=groundY-pp*6;
+  CX.fillStyle=sk.hair;[[0,0],[1,0],[2,0]].forEach(([dx,dy])=>CX.fillRect(bx+dx*pp,by+dy*pp,pp,pp));
+  CX.fillStyle=sk.skin;[[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]].forEach(([dx,dy])=>CX.fillRect(bx+dx*pp,by+dy*pp,pp,pp));
+  CX.fillStyle=sk.body;[[0,3],[1,3],[2,3],[0,4],[1,4],[2,4]].forEach(([dx,dy])=>CX.fillRect(bx+dx*pp,by+dy*pp,pp,pp));
+  CX.fillStyle=sk.pants;
+  if(pushing){(dir>0?[[-1,3],[-2,4],[2,5]]:[[3,3],[4,4],[0,5]]).forEach(([dx,dy])=>CX.fillRect(bx+dx*pp,by+dy*pp,pp,pp));(dir>0?[[3,3],[4,3],[4,2]]:[[3,2],[3,3],[-1,3]]).forEach(([dx,dy])=>{CX.fillStyle=sk.skin;CX.fillRect(bx+dx*pp,by+dy*pp,pp,pp);});}
+  else{[[0,5],[1,5],[2,5]].forEach(([dx,dy])=>CX.fillRect(bx+dx*pp,by+dy*pp,pp,pp));[[3,3],[3,4],[3,5],[-1,3],[-1,4],[-1,5]].forEach(([dx,dy])=>{CX.fillStyle=sk.skin;CX.fillRect(bx+dx*pp,by+dy*pp,pp,pp);});}
+  CX.fillStyle='rgba(250,199,117,0.9)';CX.font='bold '+(pp+1)+'px "Press Start 2P",monospace';CX.textAlign='center';
+  CX.fillText(label,bx+pp,by-pp-2);
+}
+function drawForceArrow(x,y,vel,color,label){
+  if(Math.abs(vel)<0.01)return;
+  const dir=vel>0?1:-1,minL=14,maxL=55;
+  const L=minL+((Math.abs(vel)/12)**0.55)*(maxL-minL);
+  const ax=x+dir*20;
+  CX.strokeStyle=color;CX.lineWidth=2;CX.lineCap='round';
+  CX.beginPath();CX.moveTo(ax,y);CX.lineTo(ax+dir*(L-6),y);CX.stroke();
+  CX.lineCap='butt';CX.fillStyle=color;
+  CX.beginPath();CX.moveTo(ax+dir*L,y);CX.lineTo(ax+dir*(L-9),y-5);CX.lineTo(ax+dir*(L-9),y+5);CX.closePath();CX.fill();
+  if(label){CX.font='bold 8px "Press Start 2P",monospace';CX.textAlign='center';CX.fillStyle=color;CX.fillText(label,ax+dir*(L/2),y-8);}
+}
+function drawPixelText(ctx,text,x,y,color,size){
+  ctx.fillStyle=color;ctx.font='bold '+size+'px "Press Start 2P",monospace';ctx.textAlign='center';ctx.fillText(text,x,y);
+}
+
+// ===================== FREE BODY DIAGRAM =====================
+function updateFBD(s){
+  const cvA=s&&s.collided?(s.vAf||0):(s?s.vA:SPINS.vA.val);
+  const cvB=s&&s.collided?(s.vBf||0):(s?s.vB:SPINS.vB.val);
+  const mA=s?s.mA:SPINS.mA.val;
+  const mB=s?s.mB:SPINS.mB.val;
+  const mu=s?s.mu:SPINS.mu.val;
+  const colliding=s&&s.collided&&s.running;
+
+  drawFBD('fbdA',cvA,mA,mu,colliding?1:0,'#378ADD','A');
+  drawFBD('fbdB',cvB,mB,mu,colliding?-1:0,'#D85A30','B');
+}
+function drawFBD(canvasId,v,m,mu,colDir,color,label){
+  const c=document.getElementById(canvasId),cx=c.getContext('2d');
+  const W=110,H=110,cx2=W/2,cy2=H/2;
+  cx.clearRect(0,0,W,H);
+  cx.fillStyle='#070714';cx.fillRect(0,0,W,H);
+  // Ground line
+  cx.strokeStyle='#2a2a44';cx.lineWidth=1;
+  cx.beginPath();cx.moveTo(10,cy2+20);cx.lineTo(W-10,cy2+20);cx.stroke();
+  // Object box
+  const bw=28,bh=20;
+  cx.fillStyle=color+'33';cx.strokeStyle=color;cx.lineWidth=2;
+  cx.fillRect(cx2-bw/2,cy2-bh/2-10,bw,bh);
+  cx.strokeRect(cx2-bw/2,cy2-bh/2-10,bw,bh);
+  cx.fillStyle='rgba(255,255,255,0.9)';cx.font='bold 7px "Press Start 2P",monospace';cx.textAlign='center';
+  cx.fillText(label,cx2,cy2+2);
+
+  const objCY=cy2-10;
+  // Weight force (down)
+  const Fg=m*9.8;
+  drawFBDArrow(cx,cx2,objCY+bh/2,cx2,objCY+bh/2+28,'#ffdd44',(-Fg/5).toFixed(1)+'N',false);
+  drawFBDLabel(cx,'W='+Fg.toFixed(0)+'N',cx2+14,objCY+bh/2+20,'#ffdd44');
+  // Normal force (up)
+  drawFBDArrow(cx,cx2,objCY-bh/2,cx2,objCY-bh/2-28,'#88ff88',(Fg/5).toFixed(1)+'N',true);
+  drawFBDLabel(cx,'N='+Fg.toFixed(0)+'N',cx2+16,objCY-bh/2-15,'#88ff88');
+  // Velocity/motion arrow
+  if(Math.abs(v)>0.05){
+    const dir=v>0?1:-1;
+    const fv=Math.min(34,8+Math.abs(v)*2.5);
+    drawFBDArrow(cx,cx2,objCY,cx2+dir*fv,objCY,color,v.toFixed(1)+'m/s',false);
+    drawFBDLabel(cx,'v='+v.toFixed(1),cx2+dir*(fv/2),objCY-10,color);
+  }
+  // Friction (opposite to motion)
+  if(Math.abs(v)>0.05&&mu>0){
+    const fDir=v>0?-1:1;
+    const ff=Math.min(20,mu*m*9.8*1.5);
+    const fx=cx2+fDir*ff;
+    cx.strokeStyle='#ff8844';cx.lineWidth=1;cx.setLineDash([3,2]);
+    cx.beginPath();cx.moveTo(cx2,objCY+bh/2);cx.lineTo(fx,objCY+bh/2);cx.stroke();
+    cx.setLineDash([]);
+    drawFBDLabel(cx,'f',fx,objCY+bh/2+10,'#ff8844');
+  }
+  // Collision force
+  if(colDir!==0){
+    const cf=22;
+    cx.strokeStyle='#ffffff';cx.lineWidth=2;
+    drawFBDArrow(cx,cx2+colDir*bw/2,objCY,cx2+colDir*(bw/2+cf),objCY,'#ffffff','F_col',false);
+    drawFBDLabel(cx,'F',cx2+colDir*(bw/2+cf/2),objCY-10,'#ffffff');
+  }
+  // Label m
+  cx.fillStyle='rgba(120,140,180,0.9)';cx.font='bold 6px "Press Start 2P",monospace';cx.textAlign='left';
+  cx.fillText('m='+m+'kg  μ='+mu.toFixed(2),5,H-5);
+}
+function drawFBDArrow(cx,x1,y1,x2,y2,color){
+  cx.strokeStyle=color;cx.lineWidth=2;
+  cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();
+  const angle=Math.atan2(y2-y1,x2-x1);
+  const hl=7;
+  cx.fillStyle=color;cx.beginPath();
+  cx.moveTo(x2,y2);
+  cx.lineTo(x2-hl*Math.cos(angle-0.4),y2-hl*Math.sin(angle-0.4));
+  cx.lineTo(x2-hl*Math.cos(angle+0.4),y2-hl*Math.sin(angle+0.4));
+  cx.closePath();cx.fill();
+}
+function drawFBDLabel(cx,txt,x,y,color){
+  cx.fillStyle=color;cx.font='bold 5px "Press Start 2P",monospace';cx.textAlign='center';cx.fillText(txt,x,y);
+}
+
+// ===================== SCENE =====================
+function drawScene(s){
+  rsz();
+  const W=CV.width,H=CV.height,floorY=H-RULER_H,groundY=H-RULER_H-2;
+  if(s&&s.running)scrollX+=((Math.abs(s.vA)+Math.abs(s.vB))/2)*0.4;
+  drawBG(W,H);
+  CX.fillStyle='rgba(58,58,80,0.8)';CX.fillRect(ML,floorY,W-ML-MR,RULER_H);
+  CX.fillStyle='rgba(200,200,180,0.3)';CX.fillRect(ML,floorY,W-ML-MR,1.5);
+  CX.font='bold 7px "Press Start 2P",monospace';CX.textAlign='center';CX.textBaseline='top';
+  for(let g=0;g<=500;g+=100){const sx=m2x(g);CX.fillStyle='rgba(240,200,100,0.8)';CX.fillRect(sx-0.5,floorY+2,1,8);CX.fillText(g+'m',sx,floorY+12);}
+  for(let g=50;g<500;g+=100){const sx=m2x(g);CX.fillStyle='rgba(255,255,255,0.3)';CX.fillRect(sx-0.5,floorY+2,1,5);}
+  const cvA=s.collided?(s.vAf||0):s.vA;
+  const cvB=s.collided?(s.vBf||0):s.vB;
+  const xA=m2x(s.xA),xB=m2x(s.xB);
+  const pushing=s.running&&!paused&&frame%20<10;
+  if(mode==='cars'){
+    drawPixelCar(xA,groundY,cvA>=0?1:-1,'#378ADD','A');
+    drawPixelCar(xB,groundY,cvB>=0?1:-1,'#D85A30','B');
+  } else {
+    if(s.collided){
+      drawPixelPerson(xA-9,groundY,1,pushing,'ACCION','blue');
+      drawPixelPerson(xB-3,groundY,-1,pushing,'REACCION','red');
+      if(pushing&&frame%20===0)playPush();
+    } else {
+      drawPixelPerson(xA-4,groundY,cvA>=0?1:-1,Math.abs(cvA)>0.1,'A','blue');
+      drawPixelPerson(xB-4,groundY,cvB>=0?1:-1,Math.abs(cvB)>0.1,'B','red');
+    }
+  }
+  // Force labels in Newtons
+  const FA=(s.mA*(Math.abs(cvA))).toFixed(1)+'N';
+  const FB=(s.mB*(Math.abs(cvB))).toFixed(1)+'N';
+  drawForceArrow(xA,groundY-22,cvA,'#378ADD',FA);
+  drawForceArrow(xB,groundY-22,cvB,'#D85A30',FB);
+  const fs=8;
+  CX.textBaseline='top';
+  CX.fillStyle='#378ADD';CX.font='bold '+fs+'px "Press Start 2P",monospace';CX.textAlign='center';
+  CX.fillText((cvA>=0?'+':'')+cvA.toFixed(1)+'m/s',xA,groundY+4);
+  CX.fillStyle='#D85A30';
+  CX.fillText((cvB>=0?'+':'')+cvB.toFixed(1)+'m/s',xB,groundY+4);
+  if(s.cx!==null){
+    const sx=m2x(s.cx);
+    CX.strokeStyle='rgba(250,199,117,0.7)';CX.setLineDash([4,3]);CX.lineWidth=1.5;
+    CX.beginPath();CX.moveTo(sx,10);CX.lineTo(sx,floorY);CX.stroke();CX.setLineDash([]);
+    CX.fillStyle='#FAC775';CX.font='bold 7px "Press Start 2P",monospace';CX.textAlign='center';CX.textBaseline='top';
+    CX.fillText('CHOQUE '+s.cx.toFixed(0)+'m',sx,4);
+  }
+  document.getElementById('nwA').textContent=(s.mA*cvA>=0?'+':'')+(s.mA*cvA).toFixed(1)+'N·s';
+  document.getElementById('nwB').textContent=(s.mB*cvB>=0?'+':'')+(s.mB*cvB).toFixed(1)+'N·s';
+  document.getElementById('nwM').textContent=((s.mA*cvA+s.mB*cvB)>=0?'+':'')+(s.mA*cvA+s.mB*cvB).toFixed(1);
+  document.getElementById('nwT').textContent=s.collided?(s.e>=0.95?'ELASTICA':s.e<=0.05?'INELASTICA':'PARCIAL'):'MOVIMIENTO';
+  updateFBD(s);
+  if(typeof drawDragOverlay==='function') drawDragOverlay(s);
+  frame++;
+}
+
+// ===================== PHYSICS =====================
+function col(mA,vA,mB,vB,e){const p=mA*vA+mB*vB,r=vA-vB;return{vAf:(p-mB*e*r)/(mA+mB),vBf:(p+mA*e*r)/(mA+mB)};}
+function fric(v,mu,dt){if(Math.abs(v)<0.001)return 0;const d=mu*G*dt;return v>0?Math.max(0,v-d):Math.min(0,v+d);}
+function s2(n){return(n>=0?'+':'')+n.toFixed(2);}
+function f2(n){return n.toFixed(2);}
+
+function inp(){
+  let a=Math.min(WMAX,Math.max(WMIN,+document.getElementById('pA').value||0));
+  let b=Math.min(WMAX,Math.max(WMIN,+document.getElementById('pB').value||0));
+  if(b-a<MIN_SEP)b=Math.min(WMAX,a+MIN_SEP);
+  return{mA:SPINS.mA.val,vA:SPINS.vA.val,mB:SPINS.mB.val,vB:SPINS.vB.val,e:SPINS.coef.val,mu:SPINS.mu.val,pA:a,pB:b};
+}
+
+function mkState(fA,fB){
+  rsz();const i=inp();
+  let xA=fA!==undefined?Math.min(WMAX,Math.max(WMIN,fA)):i.pA;
+  let xB=fB!==undefined?Math.min(WMAX,Math.max(WMIN,fB)):i.pB;
+  if(xB-xA<MIN_SEP)xB=Math.min(WMAX,xA+MIN_SEP);
+  return{mA:i.mA,vA:i.vA,mB:i.mB,vB:i.vB,e:i.e,mu:i.mu,xA,xB,iA:xA,iB:xB,
+    fA:null,fB:null,collided:false,ct:null,cx:null,t:0,vAf:null,vBf:null,
+    eLost:null,vAatCol:null,vBatCol:null,keAtCol:null,running:false,pticks:0,stA:false,stB:false};
+}
+
+function tick(){
+  if(!S||!S.running||paused)return;
+  const dt=DT();
+  const moving=Math.abs(S.vA)>0.05||Math.abs(S.vB)>0.05;
+  if(mode==='cars'&&moving&&frame%12===0)playEngineRev();
+  if(moving&&frame%18===0)playAccel();
+  if(!S.stA){S.vA=fric(S.vA,S.mu,dt);S.xA+=S.vA*dt;
+    if(S.xA<=WMIN){S.xA=WMIN;S.stA=true;S.vA=0;}if(S.xA>=WMAX){S.xA=WMAX;S.stA=true;S.vA=0;}
+    if(Math.abs(S.vA)<0.001){S.stA=true;S.vA=0;}}
+  if(!S.stB){S.vB=fric(S.vB,S.mu,dt);S.xB+=S.vB*dt;
+    if(S.xB<=WMIN){S.xB=WMIN;S.stB=true;S.vB=0;}if(S.xB>=WMAX){S.xB=WMAX;S.stB=true;S.vB=0;}
+    if(Math.abs(S.vB)<0.001){S.stB=true;S.vB=0;}}
+  S.t+=dt;
+  if(!S.collided&&S.xB-S.xA<=MIN_SEP){
+    const mid=(S.xA+S.xB)/2;S.xA=Math.max(WMIN,mid-MIN_SEP/2);S.xB=Math.min(WMAX,mid+MIN_SEP/2);
+    S.ct=parseFloat(S.t.toFixed(2));S.cx=(S.xA+S.xB)/2;
+    S.vAatCol=S.vA;S.vBatCol=S.vB;
+    S.keAtCol=0.5*S.mA*S.vA**2+0.5*S.mB*S.vB**2;
+    const r=col(S.mA,S.vA,S.mB,S.vB,S.e);
+    S.vAf=r.vAf;S.vBf=r.vBf;
+    S.eLost=Math.max(0,S.keAtCol-(0.5*S.mA*S.vAf**2+0.5*S.mB*S.vBf**2));
+    // Force in Newton = impulse/dt
+    S.Fcol=Math.abs(S.mA*(S.vAf-S.vA)/dt);
+    S.collided=true;S.vA=S.vAf;S.vB=S.vBf;
+    playCollision();
+    const lbl=S.e>=0.95?'ELASTICA':S.e<=0.05?'INELASTICA':'PARCIAL';
+    addLog('<span class="hl">CHOQUE '+lbl+' t='+S.ct+'s</span> | A:'+s2(S.vAatCol)+' > '+s2(S.vAf)+' | B:'+s2(S.vBatCol)+' > '+s2(S.vBf));
+    addLog('3a Ley: F_AB = '+S.Fcol.toFixed(1)+'N = −F_BA (igual y opuesta)');
+  }
+  if(S.collided&&S.xB-S.xA<MIN_SEP){const m=(S.xA+S.xB)/2;S.xA=m-MIN_SEP/2;S.xB=m+MIN_SEP/2;}
+  if(S.collided)S.pticks++;
+  const done=(S.stA||Math.abs(S.vA)<0.001)&&(S.stB||Math.abs(S.vB)<0.001);
+  if(done||S.pticks>5000){
+    S.vA=0;S.vB=0;S.fA=S.xA;S.fB=S.xB;
+    pXA=S.fA;pXB=S.fB;
+    document.getElementById('pA').value=Math.round(S.fA);
+    document.getElementById('pB').value=Math.round(S.fB);
+    S.running=false;
+    document.getElementById('stLbl').textContent='COMPLETADO';
+    document.getElementById('resetBtn').classList.add('btn-red');
+    playComplete();fillTable(S);drawScene(S);return;
+  }
+  drawScene(S);aid=requestAnimationFrame(tick);
+}
+
+function addLog(msg){const b=document.getElementById('logBox');b.innerHTML+=`<div class="log-e">${msg}</div>`;b.scrollTop=b.scrollHeight;}
+
+function fillTable(s){
+  document.getElementById('ti-pA').textContent=s.iA.toFixed(0)+' m';
+  document.getElementById('ti-pB').textContent=s.iB.toFixed(0)+' m';
+  document.getElementById('ti-vA').textContent=s2(s.vA0)+' m/s';
+  document.getElementById('ti-vB').textContent=s2(s.vB0)+' m/s';
+  document.getElementById('ti-mA').textContent=s.mA+' kg';
+  document.getElementById('ti-mB').textContent=s.mB+' kg';
+  document.getElementById('ti-ke').textContent=f2(s.ke0)+' J';
+  document.getElementById('ti-p').textContent=f2(s.p0)+' kg·m/s';
+  const ph=document.getElementById('rtPhCol');
+  const cc=document.getElementById('choqueContent');
+  const nc=document.getElementById('noChoqueMsg');
+  if(s.collided){
+    ph.className='rt-ph act';ph.textContent='CHOQUE';
+    cc.style.display='block';nc.style.display='none';
+    document.getElementById('tc-t').textContent=s.ct+' s';
+    document.getElementById('tc-vAb').textContent=s2(s.vAatCol)+' m/s';
+    document.getElementById('tc-vBb').textContent=s2(s.vBatCol)+' m/s';
+    document.getElementById('tc-vAd').textContent=s2(s.vAf)+' m/s';
+    document.getElementById('tc-vBd').textContent=s2(s.vBf)+' m/s';
+    document.getElementById('tc-fa').textContent=(s.Fcol||0).toFixed(1)+' N';
+    document.getElementById('tc-fb').textContent='-'+(s.Fcol||0).toFixed(1)+' N';
+    document.getElementById('tc-dke').textContent='-'+f2(s.eLost)+' J';
+  } else {
+    ph.className='rt-ph';ph.textContent='SIN CHOQUE';
+    cc.style.display='none';nc.style.display='block';
+  }
+  document.getElementById('tf-pA').textContent=s.fA.toFixed(1)+' m';
+  document.getElementById('tf-pB').textContent=s.fB.toFixed(1)+' m';
+  document.getElementById('tf-rA').textContent=s2(s.fA-s.iA)+' m';
+  document.getElementById('tf-rB').textContent=s2(s.fB-s.iB)+' m';
+  const eLostCol=s.collided?s.eLost:0;
+  const eFric=s.ke0-eLostCol;
+  document.getElementById('tf-ef').textContent='-'+f2(eFric)+' J';
+  document.getElementById('tf-ec').textContent=s.collided?'-'+f2(eLostCol)+' J':'0 J';
+  document.getElementById('tf-et').textContent=f2(s.ke0)+' J';
+  document.getElementById('rtWrap').classList.add('show');
+}
+
+function startSim(){
+  if(aid)cancelAnimationFrame(aid);
+  paused=false;started=true;scrollX=0;frame=0;
+  document.getElementById('pauseBtn').textContent='⏸ PAUSAR';
+  document.getElementById('logBox').innerHTML='';
+  document.getElementById('stLbl').textContent='SIMULANDO...';
+  document.getElementById('resetBtn').classList.remove('btn-red');
+  document.getElementById('rtWrap').classList.remove('show');
+  S=mkState(pXA!==null?pXA:undefined,pXB!==null?pXB:undefined);
+  S.vA0=S.vA;S.vB0=S.vB;S.ke0=0.5*S.mA*S.vA**2+0.5*S.mB*S.vB**2;S.p0=S.mA*S.vA+S.mB*S.vB;
+  S.running=true;
+  addLog('INICIO A('+S.mA+'kg,'+s2(S.vA)+'m/s) B('+S.mB+'kg,'+s2(S.vB)+'m/s) e='+S.e+' μ='+S.mu);
+  aid=requestAnimationFrame(tick);
+}
+function togglePause(){
+  if(!S||(!S.running&&!paused))return;
+  paused=!paused;
+  document.getElementById('pauseBtn').textContent=paused?'▶ REANUDAR':'⏸ PAUSAR';
+  document.getElementById('stLbl').textContent=paused?'PAUSADO':'SIMULANDO...';
+  if(!paused)aid=requestAnimationFrame(tick);
+}
+function resetSim(){
+  if(aid)cancelAnimationFrame(aid);
+  paused=false;started=false;S=null;pXA=null;pXB=null;scrollX=0;frame=0;
+  document.getElementById('pauseBtn').textContent='⏸ PAUSAR';
+  document.getElementById('logBox').innerHTML='<div class="log-e">Configura y presiona <span class="hl">INICIAR</span>.</div>';
+  document.getElementById('stLbl').textContent='Listo';
+  document.getElementById('resetBtn').classList.remove('btn-red');
+  document.getElementById('rtWrap').classList.remove('show');
+  document.getElementById('pA').value=150;document.getElementById('pB').value=164;
+  document.getElementById('nwA').textContent='—';document.getElementById('nwB').textContent='—';
+  document.getElementById('nwM').textContent='—';document.getElementById('nwT').textContent='—';
+  idle();
+}
+function idle(){
+  const i=inp();
+  const xA=pXA!==null?pXA:i.pA,xB=pXB!==null?pXB:i.pB;
+  const fake={mA:i.mA,mB:i.mB,vA:i.vA,vB:i.vB,xA,xB,iA:xA,iB:xB,fA:null,fB:null,cx:null,collided:false,vAf:null,vBf:null,t:0,stA:false,stB:false,running:false,mu:i.mu};
+  drawScene(fake);
+  updateForces();
+}
+
+// ===================== EXERCISE LOADING =====================
+const EXERCISE_DATA=[
+  null,
+  {mA:5,vA:6,mB:5,vB:0,e:1.0,mu:0.05},
+  {mA:8,vA:4,mB:4,vB:0,e:0.0,mu:0.10},
+  {mA:10,vA:5,mB:2,vB:-3,e:0.70,mu:0.08},
+  {mA:14,vA:4,mB:10,vB:-2,e:0.65,mu:0.12},
+];
+function loadExercise(n){
+  const ex=EXERCISE_DATA[n];if(!ex)return;
+  SPINS.mA.val=ex.mA;SPINS.mB.val=ex.mB;
+  SPINS.vA.val=ex.vA;SPINS.vB.val=ex.vB;
+  SPINS.coef.val=ex.e;SPINS.mu.val=ex.mu;
+  ['mA','mB','vA','vB','coef','mu'].forEach(id=>updateSpinUI(id));
+  pXA=null;pXB=null;
+  document.getElementById('pA').value=100;
+  document.getElementById('pB').value=350;
+  showTab('sim');
+  addLog('Ejercicio '+n+' cargado. Presiona INICIAR.');
+  idle();
+}
+
+// ===================== STUDENT EXERCISES =====================
+function solveStudentEx(){
+  const mA=parseFloat(document.getElementById('stMa').value)||5;
+  const mB=parseFloat(document.getElementById('stMb').value)||5;
+  const vA=parseFloat(document.getElementById('stVa').value)||0;
+  const vB=parseFloat(document.getElementById('stVb').value)||0;
+  const e=parseFloat(document.getElementById('stE').value)||0.8;
+  const mu=parseFloat(document.getElementById('stMu').value)||0.05;
+  const desc=document.getElementById('stDesc').value||'Sin descripción';
+
+  const p=mA*vA+mB*vB;
+  const ke0=0.5*mA*vA*vA+0.5*mB*vB*vB;
+  const res=col(mA,vA,mB,vB,e);
+  const ke1=0.5*mA*res.vAf*res.vAf+0.5*mB*res.vBf*res.vBf;
+  const dKE=ke0-ke1;
+  const impulsoAB=mB*(res.vBf-vB);
+  const impulsoBA=mA*(res.vAf-vA);
+
+  const stepsHTML=`
+    <div class="stex-step">1) Momento inicial: p = mA·v₀A + mB·v₀B = <span>${mA}×${vA} + ${mB}×${vB} = ${p.toFixed(2)} kg·m/s</span></div>
+    <div class="stex-step">2) KE inicial = ½mAv²A + ½mBv²B = <span>${ke0.toFixed(2)} J</span></div>
+    <div class="stex-step">3) Velocidades post-choque (e=${e.toFixed(2)}):<br>
+       &nbsp;&nbsp;v'A = <span>${res.vAf.toFixed(2)} m/s</span> | v'B = <span>${res.vBf.toFixed(2)} m/s</span></div>
+    <div class="stex-step">4) KE final = <span>${ke1.toFixed(2)} J</span> → ΔKE = <span>−${dKE.toFixed(2)} J</span></div>
+    <div class="stex-step">5) <b>3a Ley verificada:</b> impulso A→B = mB(v'B−v₀B) = <span>${impulsoAB.toFixed(2)} N·s</span></div>
+    <div class="stex-step">6) impulso B→A = mA(v'A−v₀A) = <span>${impulsoBA.toFixed(2)} N·s</span> ${Math.abs(impulsoAB+impulsoBA)<0.01?'✓ Iguales y opuestos!':''}</div>
+    <div class="stex-step" style="margin-top:5px;color:#FAC775;">Fricción μ=${mu}: fuerza rozamiento A = ${(mA*9.8*mu).toFixed(1)}N | B = ${(mB*9.8*mu).toFixed(1)}N</div>
+  `;
+  document.getElementById('stexSteps').innerHTML=stepsHTML;
+  document.getElementById('stexResult').classList.add('show');
+
+  lastStudentEx={mA,mB,vA,vB,e,mu,desc};
+  // Save to list
+  savedExercises.push({...lastStudentEx,id:Date.now()});
+  renderSavedExercises();
+}
+function loadStudentEx(){
+  if(!lastStudentEx)return;
+  const ex=lastStudentEx;
+  SPINS.mA.val=ex.mA;SPINS.mB.val=ex.mB;
+  SPINS.vA.val=ex.vA;SPINS.vB.val=ex.vB;
+  SPINS.coef.val=ex.e;SPINS.mu.val=ex.mu;
+  ['mA','mB','vA','vB','coef','mu'].forEach(id=>updateSpinUI(id));
+  pXA=null;pXB=null;
+  document.getElementById('pA').value=80;document.getElementById('pB').value=380;
+  showTab('sim');
+  addLog('Tu ejercicio cargado. Presiona INICIAR.');
+  idle();
+}
+function renderSavedExercises(){
+  const list=document.getElementById('stexList');
+  if(savedExercises.length===0){list.innerHTML='<div style="font-size:7px;color:var(--dim);padding:8px;">Sin ejercicios guardados aún.</div>';return;}
+  list.innerHTML=savedExercises.map((ex,i)=>`
+    <div class="stex-item">
+      <div class="stex-item-title">EJERCICIO #${i+1}</div>
+      <div class="stex-item-desc">${ex.desc||'Sin descripción'}<br>mA=${ex.mA}kg v₀A=${ex.vA}m/s | mB=${ex.mB}kg v₀B=${ex.vB}m/s | e=${ex.e} μ=${ex.mu}</div>
+      <button class="stex-item-load" onclick="loadSavedEx(${i})">▶ CARGAR</button>
+    </div>
+  `).join('');
+}
+function loadSavedEx(i){
+  lastStudentEx=savedExercises[i];
+  loadStudentEx();
+}
+
+// ===================== DRAG & MOUSE INTERACTION =====================
+// State
+let drag={active:false,who:null,startX:0,startM:0};       // position drag
+let velDrag={active:false,who:null,startX:0,startV:0};     // velocity-arrow drag
+let hoverObj=null;  // 'A'|'B'|null
+
+// Convert canvas clientX → model meters
+function clientXtoM(clientX){
+  const rect=CV.getBoundingClientRect();
+  const canvasX=(clientX-rect.left)*(CV.width/rect.width);
+  return WMIN+(canvasX-ML)/(CV.width-ML-MR)*(WMAX-WMIN);
+}
+function clientXtoCanvasX(clientX){
+  const rect=CV.getBoundingClientRect();
+  return (clientX-rect.left)*(CV.width/rect.width);
+}
+
+// Returns which object (if any) the canvas pixel X is near, and what zone
+// zones: 'body' | 'arrow'
+function hitTest(canvasX, s){
+  if(!s) return null;
+  const pp=pixelSize;
+  const H=CV.height,floorY=H-RULER_H,groundY=H-RULER_H-2;
+  const xA=m2x(s.xA), xB=m2x(s.xB);
+  const carHalfW=pp*4;
+  const arrowZone=60;
+
+  // Check velocity arrows first (priority)
+  const cvA=s.collided?(s.vAf||0):s.vA;
+  const cvB=s.collided?(s.vBf||0):s.vB;
+  const arrowAx=xA+(cvA>=0?1:-1)*20;
+  const arrowBx=xB+(cvB>=0?1:-1)*20;
+
+  if(Math.abs(canvasX-arrowAx)<arrowZone) return {who:'A',zone:'arrow'};
+  if(Math.abs(canvasX-arrowBx)<arrowZone) return {who:'B',zone:'arrow'};
+  if(Math.abs(canvasX-xA)<carHalfW+8)  return {who:'A',zone:'body'};
+  if(Math.abs(canvasX-xB)<carHalfW+8)  return {who:'B',zone:'body'};
+  return null;
+}
+
+// Draw overlay: highlight hovered object + velocity drag guide
+function drawDragOverlay(s){
+  if(!s) return;
+  const H=CV.height,floorY=H-RULER_H,groundY=H-RULER_H-2;
+  const pp=pixelSize;
+
+  // Hover glow
+  if(hoverObj){
+    const xObj=hoverObj==='A'?m2x(s.xA):m2x(s.xB);
+    const col=hoverObj==='A'?'rgba(55,138,221,':'rgba(216,90,48,';
+    CX.save();
+    CX.strokeStyle=col+'0.7)';CX.lineWidth=2;CX.setLineDash([3,2]);
+    CX.strokeRect(xObj-pp*4-3,groundY-pp*6-3,pp*8+6,pp*6+6);
+    CX.setLineDash([]);
+    CX.restore();
+  }
+
+  // While dragging velocity arrow: draw interactive guide line
+  if(velDrag.active){
+    const xObj=velDrag.who==='A'?m2x(s.xA):m2x(s.xB);
+    const color=velDrag.who==='A'?'#378ADD':'#D85A30';
+    const curV=velDrag.who==='A'?s.vA:s.vB;
+    const L=Math.min(80,8+Math.abs(curV)*4);
+    const dir=curV>=0?1:-1;
+
+    CX.save();
+    CX.strokeStyle=color;CX.lineWidth=3;CX.setLineDash([]);
+    CX.shadowColor=color;CX.shadowBlur=8;
+    CX.beginPath();CX.moveTo(xObj,groundY-pp*3);CX.lineTo(xObj+dir*L,groundY-pp*3);CX.stroke();
+    // big arrowhead
+    CX.fillStyle=color;
+    CX.beginPath();CX.moveTo(xObj+dir*(L+10),groundY-pp*3);CX.lineTo(xObj+dir*L,groundY-pp*3-8);CX.lineTo(xObj+dir*L,groundY-pp*3+8);CX.closePath();CX.fill();
+    // velocity label on guide
+    CX.shadowBlur=0;
+    CX.font='bold 9px "Press Start 2P",monospace';CX.fillStyle='#fff';CX.textAlign='center';
+    CX.fillText((curV>=0?'+':'')+curV.toFixed(1)+' m/s',xObj+dir*(L/2),groundY-pp*3-14);
+    CX.restore();
+  }
+
+  // While dragging body: show position crosshair
+  if(drag.active){
+    const xObj=drag.who==='A'?m2x(s.xA):m2x(s.xB);
+    const mPos=drag.who==='A'?s.xA:s.xB;
+    CX.save();
+    CX.strokeStyle='rgba(255,255,255,0.4)';CX.lineWidth=1;CX.setLineDash([3,3]);
+    CX.beginPath();CX.moveTo(xObj,0);CX.lineTo(xObj,floorY);CX.stroke();
+    CX.setLineDash([]);
+    CX.fillStyle='rgba(255,255,255,0.85)';CX.font='bold 8px "Press Start 2P",monospace';CX.textAlign='center';
+    CX.fillText(mPos.toFixed(0)+'m',xObj,14);
+    CX.restore();
+  }
+}
+
+// Overlay is called from drawScene directly (see below)
+// Get current fake/real state for overlay
+function getCurrentState(){
+  if(S&&started) return S;
+  const i=inp();
+  const xA=pXA!==null?pXA:i.pA,xB=pXB!==null?pXB:i.pB;
+  return{mA:i.mA,mB:i.mB,vA:i.vA,vB:i.vB,xA,xB,iA:xA,iB:xB,fA:null,fB:null,cx:null,collided:false,vAf:null,vBf:null,t:0,stA:false,stB:false,running:false,mu:i.mu};
+}
+
+// ---- MOUSE EVENTS ----
+CV.addEventListener('contextmenu', e=>{
+  e.preventDefault();
+  if(started) return; // only in idle
+  const rect=CV.getBoundingClientRect();
+  const cx=(e.clientX-rect.left)*(CV.width/rect.width);
+  const s=getCurrentState();
+  const hit=hitTest(cx,s);
+  if(!hit) return;
+  // Invert velocity
+  if(hit.who==='A'){SPINS.vA.val=-SPINS.vA.val;updateSpinUI('vA');}
+  else{SPINS.vB.val=-SPINS.vB.val;updateSpinUI('vB');}
+  idle();
+  playTone(300,0.05,'sine',0.05);
+});
+
+CV.addEventListener('mousedown', e=>{
+  if(e.button===2) return; // handled by contextmenu
+  if(started && S && S.running) return; // don't interfere while running
+  const rect=CV.getBoundingClientRect();
+  const cx=(e.clientX-rect.left)*(CV.width/rect.width);
+  const s=getCurrentState();
+  const hit=hitTest(cx,s);
+  if(!hit) return;
+  e.preventDefault();
+
+  if(hit.zone==='arrow'){
+    velDrag.active=true;velDrag.who=hit.who;
+    velDrag.startX=e.clientX;
+    velDrag.startV=hit.who==='A'?SPINS.vA.val:SPINS.vB.val;
+    CV.classList.add('dragging');
+  } else {
+    drag.active=true;drag.who=hit.who;
+    drag.startX=e.clientX;
+    drag.startM=hit.who==='A'?(pXA!==null?pXA:SPINS.vA.val,getCurrentState().xA):getCurrentState().xB;
+    // re-grab actual current meter pos
+    drag.startM=hit.who==='A'?getCurrentState().xA:getCurrentState().xB;
+    CV.classList.add('dragging');
+  }
+});
+
+window.addEventListener('mousemove', e=>{
+  const rect=CV.getBoundingClientRect();
+  const cx=(e.clientX-rect.left)*(CV.width/rect.width);
+  const s=getCurrentState();
+
+  if(velDrag.active){
+    // Drag left/right → change velocity
+    const dx=e.clientX-velDrag.startX;
+    const sensitivity=0.15; // px → m/s
+    let newV=velDrag.startV+dx*sensitivity;
+    newV=Math.max(-12,Math.min(12,newV));
+    newV=Math.round(newV*2)/2; // snap to 0.5
+    if(velDrag.who==='A'){SPINS.vA.val=newV;updateSpinUI('vA');}
+    else{SPINS.vB.val=newV;updateSpinUI('vB');}
+    idle();
+    return;
+  }
+
+  if(drag.active){
+    const mDelta=(e.clientX-drag.startX)/(CV.getBoundingClientRect().width)*(WMAX-WMIN);
+    let newM=Math.max(WMIN,Math.min(WMAX,drag.startM+mDelta));
+    const s2=getCurrentState();
+    if(drag.who==='A'){
+      newM=Math.min(newM,drag.who==='A'?s2.xB-MIN_SEP:WMAX);
+      newM=Math.min(newM,s2.xB-MIN_SEP);
+      pXA=newM;
+      document.getElementById('pA').value=Math.round(newM);
+    } else {
+      newM=Math.max(newM,s2.xA+MIN_SEP);
+      pXB=newM;
+      document.getElementById('pB').value=Math.round(newM);
+    }
+    idle();
+    return;
+  }
+
+  // Hover detection
+  if(!started||(S&&!S.running)){
+    const hit=hitTest(cx,s);
+    const prev=hoverObj;
+    hoverObj=hit?hit.who:null;
+    if(hoverObj!==prev || (hit&&hit.zone)){
+      if(!drag.active&&!velDrag.active){
+        if(hit&&hit.zone==='arrow'){
+          CV.style.cursor='ew-resize';
+        } else if(hit&&hit.zone==='body'){
+          CV.style.cursor='grab';
+        } else {
+          CV.style.cursor='crosshair';
+        }
+      }
+      idle();
+    }
+  }
+});
+
+window.addEventListener('mouseup', e=>{
+  if(velDrag.active){
+    velDrag.active=false;
+    CV.classList.remove('dragging');
+    idle();
+  }
+  if(drag.active){
+    drag.active=false;
+    CV.classList.remove('dragging');
+    idle();
+  }
+});
+
+// ---- TOUCH EVENTS (mobile) ----
+let touchDrag=null;
+CV.addEventListener('touchstart', e=>{
+  if(started && S && S.running) return;
+  const t=e.touches[0];
+  const rect=CV.getBoundingClientRect();
+  const cx=(t.clientX-rect.left)*(CV.width/rect.width);
+  const s=getCurrentState();
+  const hit=hitTest(cx,s);
+  if(!hit){touchDrag=null;return;}
+  e.preventDefault();
+  if(hit.zone==='arrow'){
+    velDrag.active=true;velDrag.who=hit.who;
+    velDrag.startX=t.clientX;
+    velDrag.startV=hit.who==='A'?SPINS.vA.val:SPINS.vB.val;
+  } else {
+    drag.active=true;drag.who=hit.who;
+    drag.startX=t.clientX;
+    drag.startM=hit.who==='A'?getCurrentState().xA:getCurrentState().xB;
+  }
+  touchDrag=hit;
+},{passive:false});
+
+CV.addEventListener('touchmove', e=>{
+  if(!drag.active&&!velDrag.active) return;
+  e.preventDefault();
+  const t=e.touches[0];
+  const fakeEvent={clientX:t.clientX};
+  // Reuse mousemove logic by dispatching values
+  if(velDrag.active){
+    const dx=t.clientX-velDrag.startX;
+    let newV=velDrag.startV+dx*0.15;
+    newV=Math.max(-12,Math.min(12,newV));
+    newV=Math.round(newV*2)/2;
+    if(velDrag.who==='A'){SPINS.vA.val=newV;updateSpinUI('vA');}
+    else{SPINS.vB.val=newV;updateSpinUI('vB');}
+    idle();
+  } else if(drag.active){
+    const mDelta=(t.clientX-drag.startX)/(CV.getBoundingClientRect().width)*(WMAX-WMIN);
+    let newM=Math.max(WMIN,Math.min(WMAX,drag.startM+mDelta));
+    const cur=getCurrentState();
+    if(drag.who==='A'){newM=Math.min(newM,cur.xB-MIN_SEP);pXA=newM;document.getElementById('pA').value=Math.round(newM);}
+    else{newM=Math.max(newM,cur.xA+MIN_SEP);pXB=newM;document.getElementById('pB').value=Math.round(newM);}
+    idle();
+  }
+},{passive:false});
+
+CV.addEventListener('touchend', e=>{
+  velDrag.active=false;drag.active=false;touchDrag=null;idle();
+});
+
+// Hide hint after first interaction
+CV.addEventListener('mousedown',()=>{document.getElementById('dragHint').style.opacity='0';},{ once:true});
+CV.addEventListener('touchstart',()=>{document.getElementById('dragHint').style.opacity='0';},{once:true,passive:true});
+
+// ===================== INIT =====================
+// Init spin UIs
+['mA','mB','vA','vB','coef','mu'].forEach(id=>updateSpinUI(id));
+document.body.style.background=BODY_GRADIENTS[0];
+window.addEventListener('resize',()=>{if(S&&started)drawScene(S);else idle();});
+['pA','pB'].forEach(id=>{
+  document.getElementById(id).addEventListener('change',()=>{if(!started){pXA=null;pXB=null;idle();}});
+  document.getElementById(id).addEventListener('input',()=>{if(!started){pXA=null;pXB=null;idle();}});
+});
+idle();
+</script>
+</body>
+</html>
